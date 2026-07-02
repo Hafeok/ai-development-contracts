@@ -33,12 +33,13 @@ Adding a third normative encoding (say protobuf) means adding its schema **and m
 
 | Contract | JSON Schema | SHACL | Vectors |
 |----------|------------|-------|---------|
-| WorkUnit | `work-unit.schema.json` | `work-unit.shacl.ttl` | 16 |
-| VerdictEvent | `verdict-event.schema.json` | pending (same vectors will govern) | 7 |
+| WorkUnit | `work-unit.schema.json` | `work-unit.shacl.ttl` | 18 |
+| VerdictEvent | `verdict-event.schema.json` | pending (same vectors will govern) | 10 |
+| CapabilityManifest | `capability-manifest.schema.json` | pending (same vectors will govern) | 4 |
 
 ## What is pinned
 
-- **Envelope — fully.** All nine WorkUnit fields including `artifact-delivery` (declared transport: `inline` or `workspace`; workspace mode requires kind+location), enums, `ladder-position >= 0`, and the `bundle-hash` `algo:digest` shape.
+- **Envelope — fully.** All nine WorkUnit fields including `artifact-delivery` (`inline` or `repository`; repository mode requires url + integration method, and deliberately has no credential field — access is executor-side per the Execution Contract), enums, `ladder-position >= 0`, and the `bundle-hash` `algo:digest` shape.
 - **Executability — fully.** The unit is a complete SPMC package an executor can run with no further input: **M** unit-level as a full binding (RFC 0002); **S and P per cell**, with the shape *document* and prompt *content* inline; **C** as a unit-level content-addressed fragment pool cells reference by id; every cell declares its **output artifact**. Structurally valid but unexecutable is invalid.
 - **Nothing framework-specific.** Interiors allow additional fields (the `extra-framework-field-allowed` vector proves it). A second specification framework with a different internal bundle shape still conforms, as long as it meets the foundation floor. The seam does not import one framework's internals.
 

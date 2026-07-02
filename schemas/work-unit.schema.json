@@ -17,56 +17,143 @@
     "cell-graph"
   ],
   "properties": {
-    "unit-ref": { "type": "string", "minLength": 1 },
-    "parent-deliverable": { "type": "string", "minLength": 1 },
+    "unit-ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parent-deliverable": {
+      "type": "string",
+      "minLength": 1
+    },
     "bundle-hash": {
       "type": "string",
       "pattern": "^[a-z0-9-]+:[A-Za-z0-9+/=_-]+$",
       "description": "algo:digest over a declared canonical form of spmc-bundle. The unit's identity."
     },
-    "tier": { "type": "string", "minLength": 1 },
-    "acceptance-class": { "type": "string", "enum": ["auto-commit-if-green", "needs-verdict"] },
-    "ladder-position": { "type": "integer", "minimum": 0 },
-    "artifact-delivery": { "$ref": "#/$defs/artifactDelivery" },
-    "spmc-bundle": { "$ref": "#/$defs/spmcBundle" },
-    "cell-graph": { "$ref": "#/$defs/cellGraph" }
+    "tier": {
+      "type": "string",
+      "minLength": 1
+    },
+    "acceptance-class": {
+      "type": "string",
+      "enum": [
+        "auto-commit-if-green",
+        "needs-verdict"
+      ]
+    },
+    "ladder-position": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "artifact-delivery": {
+      "$ref": "#/$defs/artifactDelivery"
+    },
+    "spmc-bundle": {
+      "$ref": "#/$defs/spmcBundle"
+    },
+    "cell-graph": {
+      "$ref": "#/$defs/cellGraph"
+    }
   },
   "$defs": {
     "artifactDelivery": {
       "type": "object",
-      "description": "Declared transport for produced artifacts. 'inline': artifacts return by value in the VerdictEvent cell-results (seam stays store-free). 'workspace': the executor writes to the declared workspace (e.g. a local git clone) and the VerdictEvent references path+hash. A workspace is permitted because it is DECLARED here — the seam forbids undeclared side channels, not declared transports.",
-      "required": ["mode"],
+      "description": "Declared destination for produced work. 'inline': artifacts return by value in the VerdictEvent. 'repository': the executor works against the declared git repository (file:/// URLs cover local development; remote URLs cover production) and lands the run per the integration method; the VerdictEvent then carries only status + refs. How the executor isolates concurrent runs (e.g. worktrees) is executor-internal. Repo ACCESS AUTHORIZATION IS DELIBERATELY ABSENT: the WorkUnit is frozen, content-hashed, stored, and re-dispatched \u2014 a credential inline would bake a secret into an immutable artifact. Access is executor-side configuration under the Execution Contract's credential discipline (work-unit-scoped, short-lived, exchanged at the boundary). Do not add a token field.",
+      "required": [
+        "mode"
+      ],
       "properties": {
-        "mode": { "type": "string", "enum": ["inline", "workspace"] },
-        "workspace": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "inline",
+            "repository"
+          ]
+        },
+        "repository": {
           "type": "object",
-          "required": ["kind", "location"],
+          "required": [
+            "url",
+            "integration"
+          ],
           "properties": {
-            "kind": { "type": "string", "minLength": 1, "description": "e.g. 'git'" },
-            "location": { "type": "string", "minLength": 1, "description": "Executor-resolvable location of the workspace (e.g. repo path/URL of the local clone)." },
-            "ref": { "type": "string", "description": "Base ref/branch/commit the executor starts from." }
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Git URL. file:///path for local development; https/ssh for remote."
+            },
+            "base-ref": {
+              "type": "string",
+              "description": "Ref the run starts from (branch/commit). Defaults to the repo default branch."
+            },
+            "integration": {
+              "type": "object",
+              "description": "How the completed run lands \u2014 contract material because the producer must know what ref shape to expect back.",
+              "required": [
+                "method"
+              ],
+              "properties": {
+                "method": {
+                  "type": "string",
+                  "enum": [
+                    "push-branch",
+                    "pull-request"
+                  ]
+                },
+                "target-ref": {
+                  "type": "string",
+                  "description": "Branch the PR targets (pull-request) or push destination context. Defaults to base-ref."
+                },
+                "branch-name": {
+                  "type": "string",
+                  "description": "Branch the executor creates for this run. Defaults to an executor-generated name carrying unit-ref."
+                }
+              }
+            }
           }
         }
       },
-      "if": { "properties": { "mode": { "const": "workspace" } } },
-      "then": { "required": ["mode", "workspace"] }
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "repository"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "mode",
+          "repository"
+        ]
+      }
     },
     "spmcBundle": {
       "type": "object",
-      "description": "Unit-level SPMC carriers: M (one binding, tier homogeneity) and C (content-addressed fragment pool). S and P are per-cell — every discrete LLM call has its own shape and prompt (foundation: every worker receives all four axes; M and C are shared carriers, S and P attach at the call).",
-      "required": ["model", "context-pool"],
+      "description": "Unit-level SPMC carriers: M (one binding, tier homogeneity) and C (content-addressed fragment pool). S and P are per-cell \u2014 every discrete LLM call has its own shape and prompt (foundation: every worker receives all four axes; M and C are shared carriers, S and P attach at the call).",
+      "required": [
+        "model",
+        "context-pool"
+      ],
       "properties": {
         "model": {
           "type": "object",
-          "required": ["binding"],
+          "required": [
+            "binding"
+          ],
           "properties": {
-            "capability-tag": { "type": "string" },
-            "binding": { "$ref": "#/$defs/modelBinding" }
+            "capability-tag": {
+              "type": "string"
+            },
+            "binding": {
+              "$ref": "#/$defs/modelBinding"
+            }
           }
         },
         "context-pool": {
           "type": "object",
-          "required": ["fragments"],
+          "required": [
+            "fragments"
+          ],
           "properties": {
             "bundle-form-profile": {
               "type": "string",
@@ -74,7 +161,9 @@
             },
             "fragments": {
               "type": "array",
-              "items": { "$ref": "#/$defs/contextFragment" }
+              "items": {
+                "$ref": "#/$defs/contextFragment"
+              }
             }
           }
         }
@@ -83,107 +172,207 @@
     "contextFragment": {
       "type": "object",
       "description": "One inline context item. Content travels by value; id is its content-addressable handle within this unit.",
-      "required": ["id", "content"],
+      "required": [
+        "id",
+        "content"
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "media-type": { "type": "string" },
-        "role": { "type": "string", "description": "e.g. data-model | decision | constraint | interface" },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "media-type": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "description": "e.g. data-model | decision | constraint | interface"
+        },
         "content": {
           "description": "The actual context content, inline. String or structured.",
-          "type": ["string", "object", "array"]
+          "type": [
+            "string",
+            "object",
+            "array"
+          ]
         },
-        "provenance": { "type": "object", "description": "Where this knowledge entered the frozen boundary." }
+        "provenance": {
+          "type": "object",
+          "description": "Where this knowledge entered the frozen boundary."
+        }
       }
     },
     "modelBinding": {
       "type": "object",
       "description": "Fully-pinned model binding (foundation RFC 0002).",
-      "required": ["provider", "model-id", "quantization", "invocation"],
+      "required": [
+        "provider",
+        "model-id",
+        "quantization",
+        "invocation"
+      ],
       "properties": {
-        "provider": { "type": "string", "minLength": 1 },
-        "model-id": { "type": "string", "minLength": 1 },
-        "revision": { "type": "string" },
-        "architecture": { "type": "string", "enum": ["dense", "moe"] },
-        "quantization": { "type": "string", "minLength": 1 },
-        "invocation": { "type": "object", "minProperties": 1 }
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model-id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string"
+        },
+        "architecture": {
+          "type": "string",
+          "enum": [
+            "dense",
+            "moe"
+          ]
+        },
+        "quantization": {
+          "type": "string",
+          "minLength": 1
+        },
+        "invocation": {
+          "type": "object",
+          "minProperties": 1
+        }
       }
     },
     "cellGraph": {
       "type": "object",
-      "required": ["cells"],
+      "required": [
+        "cells"
+      ],
       "additionalProperties": true,
       "properties": {
         "cells": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/cell" }
+          "items": {
+            "$ref": "#/$defs/cell"
+          }
         }
       }
     },
     "cell": {
       "type": "object",
-      "description": "One discrete LLM call. Carries its own S and P inline; references C by fragment id (must resolve within this unit's context-pool — structural check); shares the unit's M. Declares the artifact it produces.",
-      "required": ["id", "requires", "schema", "prompt", "output"],
+      "description": "One discrete LLM call. Carries its own S and P inline; references C by fragment id (must resolve within this unit's context-pool \u2014 structural check); shares the unit's M. Declares the artifact it produces.",
+      "required": [
+        "id",
+        "requires",
+        "schema",
+        "prompt",
+        "output"
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
         "requires": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 },
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
           "description": "Intra-unit cell ids this cell depends on. No cross-unit edges (structural check)."
         },
         "schema": {
           "type": "object",
           "description": "SPMC Schema axis for THIS call: shape language pinned (RFC 0002) and the shape DOCUMENT inline, so the executor validates output locally with no callback.",
-          "required": ["shape-language", "document"],
+          "required": [
+            "shape-language",
+            "document"
+          ],
           "properties": {
-            "shape-language": { "type": "string", "minLength": 1 },
-            "shape-version": { "type": "string" },
+            "shape-language": {
+              "type": "string",
+              "minLength": 1
+            },
+            "shape-version": {
+              "type": "string"
+            },
             "document": {
               "description": "The actual shape artifact, inline (e.g. a JSON Schema object, SHACL text).",
-              "type": ["string", "object"]
+              "type": [
+                "string",
+                "object"
+              ]
             }
           }
         },
         "prompt": {
           "type": "object",
           "description": "SPMC Prompt axis for THIS call: actual content inline.",
-          "required": ["content"],
+          "required": [
+            "content"
+          ],
           "properties": {
             "content": {
               "description": "Prompt text, or a structured message array.",
               "anyOf": [
-                { "type": "string", "minLength": 1 },
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
                 {
                   "type": "array",
                   "minItems": 1,
                   "items": {
                     "type": "object",
-                    "required": ["role", "content"],
+                    "required": [
+                      "role",
+                      "content"
+                    ],
                     "properties": {
-                      "role": { "type": "string", "minLength": 1 },
-                      "content": { "type": "string" }
+                      "role": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "content": {
+                        "type": "string"
+                      }
                     }
                   }
                 }
               ]
             },
-            "prompt-version": { "type": "string" }
+            "prompt-version": {
+              "type": "string"
+            }
           }
         },
         "context-refs": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 },
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
           "description": "Fragment ids from the unit's context-pool assembled as this call's Context axis. May be empty; every id MUST resolve within the pool (structural check)."
         },
         "output": {
           "type": "object",
-          "description": "What this cell produces — the executor's 'where to do it'. Delivered per artifact-delivery mode.",
-          "required": ["artifact-id"],
+          "description": "What this cell produces \u2014 the executor's 'where to do it'. Delivered per artifact-delivery mode.",
+          "required": [
+            "artifact-id"
+          ],
           "properties": {
-            "artifact-id": { "type": "string", "minLength": 1 },
-            "media-type": { "type": "string" },
-            "path": { "type": "string", "description": "Workspace-relative path when mode=workspace." },
-            "description": { "type": "string" }
+            "artifact-id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "media-type": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string",
+              "description": "Repo-relative path when mode=repository."
+            },
+            "description": {
+              "type": "string"
+            }
           }
         },
         "gate": {

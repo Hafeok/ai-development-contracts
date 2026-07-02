@@ -1,0 +1,85 @@
+{
+  "$comment": "Test vectors for CapabilityManifest (JSON encoding; SHACL pending \u2014 same vectors will govern).",
+  "vectors": [
+    {
+      "name": "minimal-valid",
+      "expect": "valid",
+      "exercises": "executability section + advisory operational hints",
+      "manifest": {
+        "executor-id": "spark-gb10-01",
+        "emitted-at": "2026-07-02T07:00:00Z",
+        "capabilities": {
+          "bindings": [
+            {
+              "provider": "example-endpoint",
+              "model-id": "m1",
+              "quantization": "fp8"
+            }
+          ],
+          "delivery": {
+            "modes": [
+              "inline",
+              "repository"
+            ],
+            "url-schemes": [
+              "file",
+              "https"
+            ],
+            "integration-methods": [
+              "push-branch",
+              "pull-request"
+            ],
+            "forges": [
+              "github.com"
+            ]
+          },
+          "shape-languages": [
+            "JSON Schema",
+            "SHACL"
+          ],
+          "gate-kinds": [
+            "pytest"
+          ]
+        },
+        "operational": {
+          "queue-depth": 3,
+          "mode": "QUEUE"
+        }
+      }
+    },
+    {
+      "name": "repository-mode-without-schemes",
+      "expect": "invalid",
+      "exercises": "declaring repository delivery requires declaring url-schemes + integration-methods",
+      "mutate": {
+        "set": {
+          "capabilities.delivery": {
+            "modes": [
+              "repository"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "no-bindings",
+      "expect": "invalid",
+      "exercises": "an executor that can serve no binding can run nothing",
+      "mutate": {
+        "set": {
+          "capabilities.bindings": []
+        }
+      }
+    },
+    {
+      "name": "operational-omitted-valid",
+      "expect": "valid",
+      "exercises": "operational is advisory and optional",
+      "mutate": {
+        "remove": [
+          "operational"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Hafeok/ai-development-contracts/schemas/capability-manifest.schema.json",
+  "title": "CapabilityManifest",
+  "description": "Normative JSON encoding of the CapabilityManifest seam contract. `capabilities` is normative for admission matching; `operational` is advisory routing input only and MUST NOT affect executability.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "executor-id",
+    "emitted-at",
+    "capabilities"
+  ],
+  "properties": {
+    "executor-id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "emitted-at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "capabilities": {
+      "type": "object",
+      "required": [
+        "bindings",
+        "delivery",
+        "shape-languages"
+      ],
+      "properties": {
+        "bindings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "provider",
+              "model-id",
+              "quantization"
+            ],
+            "properties": {
+              "provider": {
+                "type": "string",
+                "minLength": 1
+              },
+              "model-id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "string"
+              },
+              "quantization": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "delivery": {
+          "type": "object",
+          "required": [
+            "modes"
+          ],
+          "properties": {
+            "modes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "inline",
+                  "repository"
+                ]
+              }
+            },
+            "url-schemes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "integration-methods": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "push-branch",
+                  "pull-request"
+                ]
+              }
+            },
+            "forges": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "modes": {
+                "contains": {
+                  "const": "repository"
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "modes",
+              "url-schemes",
+              "integration-methods"
+            ]
+          }
+        },
+        "shape-languages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "gate-kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Prefixed capability identifiers beyond the core."
+        }
+      }
+    },
+    "operational": {
+      "type": "object",
+      "description": "ADVISORY ONLY. Never used for admission matching.",
+      "properties": {
+        "capacity": {
+          "type": "object"
+        },
+        "queue-depth": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mode": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

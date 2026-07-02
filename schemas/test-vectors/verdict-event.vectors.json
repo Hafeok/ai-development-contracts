@@ -1,5 +1,5 @@
 {
-  "$comment": "Test vectors for VerdictEvent (JSON encoding; SHACL pending — must pass these same vectors when added).",
+  "$comment": "Test vectors for VerdictEvent (JSON encoding; SHACL pending \u2014 must pass these same vectors when added).",
   "vectors": [
     {
       "name": "minimal-valid-inline",
@@ -21,47 +21,126 @@
             "artifact": {
               "artifact-id": "art:order-total-tests",
               "content-hash": "sha256:deadbeef",
-              "delivery": { "mode": "inline", "content": "def test_total(): ..." }
+              "delivery": {
+                "mode": "inline",
+                "content": "def test_total(): ..."
+              }
             }
           }
         ]
       }
     },
     {
-      "name": "workspace-artifact-valid",
+      "name": "repository-status-only",
       "expect": "valid",
-      "exercises": "workspace delivery: path + commit ref, hash still present",
-      "mutate": { "set": { "cell-results.0.artifact.delivery": { "mode": "workspace", "path": "src/order/total.py", "ref": "git:4f2a9c1" } } }
+      "exercises": "repository mode: verdict is status + refs only; commit SHA is the tree's content hash",
+      "mutate": {
+        "remove": [
+          "cell-results.0.artifact"
+        ],
+        "set": {
+          "delivery-result": {
+            "branch": "unit/checkout-total-2f1a",
+            "commit": "4f2a9c1d",
+            "pr-url": "https://github.com/example/checkout/pull/42"
+          }
+        }
+      }
+    },
+    {
+      "name": "delivery-result-without-commit",
+      "expect": "invalid",
+      "exercises": "provenance: the landed commit is the run's content identity",
+      "mutate": {
+        "remove": [
+          "cell-results.0.artifact"
+        ],
+        "set": {
+          "delivery-result": {
+            "branch": "unit/x"
+          }
+        }
+      }
     },
     {
       "name": "artifact-without-content-hash",
       "expect": "invalid",
       "exercises": "provenance: every artifact hash-identified in every mode",
-      "mutate": { "remove": ["cell-results.0.artifact.content-hash"] }
-    },
-    {
-      "name": "workspace-artifact-without-path",
-      "expect": "invalid",
-      "exercises": "workspace delivery requires the written path",
-      "mutate": { "set": { "cell-results.0.artifact.delivery": { "mode": "workspace" } } }
+      "mutate": {
+        "remove": [
+          "cell-results.0.artifact.content-hash"
+        ]
+      }
     },
     {
       "name": "bad-verdict",
       "expect": "invalid",
       "exercises": "verdict enum is the seam vocabulary",
-      "mutate": { "set": { "verdict": "kinda-ok" } }
+      "mutate": {
+        "set": {
+          "verdict": "kinda-ok"
+        }
+      }
     },
     {
       "name": "missing-bundle-hash",
       "expect": "invalid",
       "exercises": "attribution: verdict must echo the frozen bundle identity",
-      "mutate": { "remove": ["bundle-hash"] }
+      "mutate": {
+        "remove": [
+          "bundle-hash"
+        ]
+      }
     },
     {
       "name": "empty-cell-results",
       "expect": "invalid",
       "exercises": "a unit verdict carries per-cell evidence",
-      "mutate": { "set": { "cell-results": [] } }
+      "mutate": {
+        "set": {
+          "cell-results": []
+        }
+      }
+    },
+    {
+      "name": "not-admitted-with-distance",
+      "expect": "valid",
+      "exercises": "admission distinct from execution: nothing ran, missing capabilities listed",
+      "event": {
+        "event-id": "evt-na-1",
+        "emitted-at": "2026-07-02T08:00:00Z",
+        "unit-ref": "urn:workunit:min",
+        "parent-deliverable": "urn:deliverable:d",
+        "bundle-hash": "sha256:abc123",
+        "verdict": "not-admitted",
+        "next-consequence": "escalate",
+        "missing-capabilities": [
+          "binding:example-endpoint/m1@fp8",
+          "integration:pull-request"
+        ]
+      }
+    },
+    {
+      "name": "not-admitted-without-missing-list",
+      "expect": "invalid",
+      "exercises": "a not-admitted verdict must state its distance",
+      "mutate_base": "not-admitted-with-distance",
+      "mutate": {
+        "remove": [
+          "missing-capabilities"
+        ]
+      }
+    },
+    {
+      "name": "executed-verdict-without-cell-results",
+      "expect": "invalid",
+      "exercises": "an executed verdict carries per-cell evidence; only not-admitted may omit it",
+      "mutate": {
+        "remove": [
+          "cell-results",
+          "tier-ran"
+        ]
+      }
     }
   ]
 }

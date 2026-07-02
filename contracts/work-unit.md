@@ -25,13 +25,18 @@ WorkUnit
                                       # (homogeneity invariant). Matched to resident model/mode.
   acceptance-class   : enum          # auto-commit-if-green | needs-verdict (consumer-honored).
   ladder-position    : int           # escalation-ladder rung; advanced on re-dispatch.
-  artifact-delivery  : object        # DECLARED transport for produced artifacts:
-                                      #   mode: inline    → artifacts return by value in the
-                                      #                     VerdictEvent cell-results
-                                      #   mode: workspace → executor writes into the declared
-                                      #                     workspace (kind, location, ref —
-                                      #                     e.g. a local git clone); the
-                                      #                     VerdictEvent references path+hash
+  artifact-delivery  : object        # DECLARED destination for produced work:
+                                      #   mode: inline     → artifacts return by value in the
+                                      #                      VerdictEvent cell-results
+                                      #   mode: repository → executor works against the declared
+                                      #                      git repository { url, base-ref,
+                                      #                      integration{ method: push-branch |
+                                      #                      pull-request, target-ref, branch-name }}.
+                                      #                      file:/// URLs cover local development;
+                                      #                      remote URLs cover production. The run
+                                      #                      lands per the integration method and
+                                      #                      the VerdictEvent carries status + refs
+                                      #                      only. NO credential material, ever.
   spmc-bundle        : object        # unit-level SPMC carriers:
     model            :   object      #   M — ONE fully-pinned binding (tier homogeneity):
                                       #       provider, model-id, quantization, invocation…
@@ -86,7 +91,9 @@ This contract requires that **each producer hashes over a canonical form it decl
 2. **Homogeneity holds.** Every cell in `cell-graph` requires the single `tier`. A heterogeneous unit is a decomposition defect and fails dispatch. This check lives on the **specification side** — a malformed decomposition is a spec defect, not a runtime condition.
 3. **`bundle-hash` is the hash of `spmc-bundle` as emitted.** Identity and body agree at emit time.
 4. **The unit is executable, not merely well-formed.** Every cell carries its prompt content and shape document inline, every `context-refs` id resolves in the unit's pool, and every cell declares its output artifact. A unit an executor cannot run without further input is invalid regardless of structural validity.
-5. **Artifact transport is declared.** `artifact-delivery` states how produced artifacts return: `inline` (by value in the VerdictEvent — the seam stays store-free) or `workspace` (the executor writes into the declared workspace, e.g. a local git clone, and the VerdictEvent references path + content hash). The seam forbids **undeclared** side channels; a declared workspace is a transport choice, not a hidden store. Artifacts are content-hash identified in both modes, so provenance is identical either way.
+5. **The destination is declared.** `artifact-delivery` states where produced work lands: `inline` (artifacts by value in the VerdictEvent — the seam stays store-free) or `repository` (a declared git repository; `file:///` for local development, remote for production). The seam forbids **undeclared** destinations; a declared repository is a transport choice, not a hidden store. In repository mode the resulting commit SHA *is* the content hash over the produced tree, so provenance is preserved with no payload — the VerdictEvent carries status and refs only.
+6. **The integration method is contract material.** `push-branch` vs `pull-request` (and the target ref) travel in the unit because the producer must know what kind of ref to expect back to reconcile deliverable-done. How the executor isolates concurrent runs against one repository — worktrees, separate clones — is executor-internal and deliberately absent from the contract.
+7. **No credential material, by design.** The WorkUnit is frozen, content-hashed, stored, and re-emitted on re-dispatch; a token inline would bake a secret into an immutable, logged artifact. Repository access is executor-side configuration governed by the Execution Contract's credential discipline (work-unit-scoped, short-lived, exchanged at the boundary, never standing). Opening a pull request is likewise a declared executor **capability** (a forge API call), not something the unit grants.
 
 An emitter that cannot satisfy all three has not produced a valid WorkUnit.
 

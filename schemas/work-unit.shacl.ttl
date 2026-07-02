@@ -26,20 +26,26 @@ wu:WorkUnitShape
 
 wu:ArtifactDeliveryShape
     a sh:NodeShape ;
-    sh:property [ sh:path wu:mode ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "inline" "workspace" ) ] ;
-    # mode=workspace requires a workspace node; mode=inline requires none.
+    sh:property [ sh:path wu:mode ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "inline" "repository" ) ] ;
+    # mode=repository requires a repository node; mode=inline requires none.
+    # NO credential material here, by design: the unit is frozen, hashed, stored.
     sh:xone (
         [ a sh:NodeShape ;
           sh:property [ sh:path wu:mode ; sh:hasValue "inline" ] ]
         [ a sh:NodeShape ;
-          sh:property [ sh:path wu:mode ; sh:hasValue "workspace" ] ;
-          sh:property [ sh:path wu:workspace ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:WorkspaceShape ] ]
+          sh:property [ sh:path wu:mode ; sh:hasValue "repository" ] ;
+          sh:property [ sh:path wu:repository ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:RepositoryShape ] ]
     ) .
 
-wu:WorkspaceShape
+wu:RepositoryShape
     a sh:NodeShape ;
-    sh:property [ sh:path wu:kind     ; sh:datatype xsd:string ; sh:minCount 1 ; sh:minLength 1 ] ;
-    sh:property [ sh:path wu:location ; sh:datatype xsd:string ; sh:minCount 1 ; sh:minLength 1 ] .
+    sh:property [ sh:path wu:url ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:integration ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:IntegrationShape ] .
+
+wu:IntegrationShape
+    a sh:NodeShape ;
+    sh:property [ sh:path wu:method ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( "push-branch" "pull-request" ) ] .
 
 wu:SPMCBundleShape
     a sh:NodeShape ;

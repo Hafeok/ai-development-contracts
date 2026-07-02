@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Hafeok/ai-development-contracts/schemas/verdict-event.schema.json",
   "title": "VerdictEvent",
-  "description": "Normative JSON encoding of the VerdictEvent seam contract. Self-describing; carries produced artifacts back per the WorkUnit's declared artifact-delivery mode: inline (content by value) or workspace (path + ref into the declared workspace). Every artifact is content-hash identified in both modes, so provenance holds regardless of transport.",
+  "description": "Normative JSON encoding of the VerdictEvent seam contract. Self-describing status of a run. inline mode: artifacts return by value per cell. repository mode: the run landed in the WorkUnit-declared repository and the event carries only status + delivery-result refs (branch, commit, PR) \u2014 the commit SHA is the content hash over the produced tree, so provenance is preserved with no payload. verdict=not-admitted means the unit never executed: the executor lacked required capabilities, listed in missing-capabilities (the distance); tier-ran and cell-results are absent.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -12,75 +12,197 @@
     "parent-deliverable",
     "bundle-hash",
     "verdict",
-    "tier-ran",
-    "cell-results",
     "next-consequence"
   ],
   "properties": {
-    "event-id": { "type": "string", "minLength": 1 },
-    "emitted-at": { "type": "string", "format": "date-time" },
-    "unit-ref": { "type": "string", "minLength": 1 },
-    "parent-deliverable": { "type": "string", "minLength": 1 },
+    "event-id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "emitted-at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "unit-ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parent-deliverable": {
+      "type": "string",
+      "minLength": 1
+    },
     "bundle-hash": {
       "type": "string",
       "pattern": "^[a-z0-9-]+:[A-Za-z0-9+/=_-]+$",
       "description": "Echoes the exact frozen bundle this verdict ran against."
     },
-    "verdict": { "type": "string", "enum": ["accepted", "rejected", "escalate"] },
-    "tier-ran": { "type": "string", "minLength": 1 },
-    "next-consequence": { "type": "string", "enum": ["advance", "halt", "retry", "escalate"] },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "accepted",
+        "rejected",
+        "escalate",
+        "not-admitted"
+      ]
+    },
+    "tier-ran": {
+      "type": "string",
+      "minLength": 1
+    },
+    "next-consequence": {
+      "type": "string",
+      "enum": [
+        "advance",
+        "halt",
+        "retry",
+        "escalate"
+      ]
+    },
     "cell-results": {
       "type": "array",
+      "items": {
+        "$ref": "#/$defs/cellResult"
+      }
+    },
+    "delivery-result": {
+      "type": "object",
+      "description": "Present when the WorkUnit declared repository delivery: where the run landed.",
+      "required": [
+        "commit"
+      ],
+      "properties": {
+        "branch": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Resulting commit SHA \u2014 the content hash over the produced tree."
+        },
+        "pr-url": {
+          "type": "string",
+          "description": "Present when integration.method was pull-request."
+        }
+      }
+    },
+    "missing-capabilities": {
+      "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/$defs/cellResult" }
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Present with verdict=not-admitted: the distance \u2014 prefixed capability identifiers the executor lacks for this unit."
     }
   },
   "$defs": {
     "cellResult": {
       "type": "object",
-      "required": ["cell-id", "verdict"],
+      "required": [
+        "cell-id",
+        "verdict"
+      ],
       "properties": {
-        "cell-id": { "type": "string", "minLength": 1, "description": "Echoes the WorkUnit cell id." },
-        "verdict": { "type": "string", "enum": ["accepted", "rejected", "skipped"] },
-        "artifact": { "$ref": "#/$defs/artifact" },
-        "evidence": { "type": "object", "description": "Executor's evidence (gate output, validation report). Interior open." }
+        "cell-id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Echoes the WorkUnit cell id."
+        },
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "rejected",
+            "skipped"
+          ]
+        },
+        "artifact": {
+          "$ref": "#/$defs/artifact"
+        },
+        "evidence": {
+          "type": "object",
+          "description": "Executor's evidence (gate output, validation report). Interior open."
+        }
       }
     },
     "artifact": {
       "type": "object",
-      "description": "The produced artifact, identified by content hash in every mode. Exactly one delivery form, matching the WorkUnit's artifact-delivery mode.",
-      "required": ["artifact-id", "content-hash", "delivery"],
+      "description": "Inline-mode artifact, by value, content-hash identified. In repository mode per-cell artifact payloads are omitted; delivery-result carries the refs and cell output paths identify files within the commit.",
+      "required": [
+        "artifact-id",
+        "content-hash",
+        "delivery"
+      ],
       "properties": {
-        "artifact-id": { "type": "string", "minLength": 1, "description": "Echoes the cell's declared output artifact-id." },
+        "artifact-id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Echoes the cell's declared output artifact-id."
+        },
         "content-hash": {
           "type": "string",
           "pattern": "^[a-z0-9-]+:[A-Za-z0-9+/=_-]+$"
         },
-        "media-type": { "type": "string" },
+        "media-type": {
+          "type": "string"
+        },
         "delivery": {
-          "oneOf": [
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["mode", "content"],
-              "properties": {
-                "mode": { "const": "inline" },
-                "content": { "type": "string", "description": "The artifact body, by value." }
-              }
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "content"
+          ],
+          "properties": {
+            "mode": {
+              "const": "inline"
             },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["mode", "path"],
-              "properties": {
-                "mode": { "const": "workspace" },
-                "path": { "type": "string", "minLength": 1, "description": "Workspace-relative path written." },
-                "ref": { "type": "string", "description": "Resulting ref/commit in the workspace (e.g. git commit)." }
-              }
+            "content": {
+              "type": "string"
             }
-          ]
+          }
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "not-admitted"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "missing-capabilities"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "enum": [
+              "accepted",
+              "rejected",
+              "escalate"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "tier-ran",
+          "cell-results"
+        ],
+        "properties": {
+          "cell-results": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
 }

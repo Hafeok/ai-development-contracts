@@ -26,9 +26,17 @@ VerdictEvent
   bundle-hash        : string        # the exact frozen bundle this verdict ran against.
                                       # Closes the loop: verdict is attributable to an
                                       # immutable input. Provenance is reproducible.
-  verdict            : enum          # accepted | rejected | escalate
-                                      # The foundation verdict vocabulary. Not a boolean
-                                      # in an exit code — a declared artifact.
+  verdict            : enum          # accepted | rejected | escalate | not-admitted
+                                      # The foundation verdict vocabulary (its declared
+                                      # minimum) plus the contract-tier extension
+                                      # not-admitted: the unit NEVER EXECUTED because the
+                                      # executor lacked required capabilities. Admission
+                                      # failure is distinct from execution failure — a
+                                      # higher tier will not fix a missing capability.
+  missing-capabilities : string[]?   # required with not-admitted: the DISTANCE — prefixed
+                                      # capability identifiers the executor lacks (see
+                                      # CapabilityManifest). tier-ran and cell-results are
+                                      # absent on not-admitted; nothing ran.
   tier-ran           : string        # the tier the unit actually executed at. Equals the
                                       # WorkUnit tier on a first run; on a re-dispatch it
                                       # records the escalated tier that produced this verdict.
@@ -42,12 +50,15 @@ VerdictEvent
                                       #     declared artifact-delivery mode
     evidence         :   object?     #   gate output / validation report; interior open
   next-consequence   : enum          # advance | halt | retry | escalate
+  delivery-result    : object?       # repository mode only — where the run landed:
+                                      #   branch, commit (the content hash over the produced
+                                      #   tree), pr-url when integration was pull-request
                                       # The Transition Contract binding the executor applied
                                       # or recommends. On escalate, signals that a
                                       # re-dispatch one tier up is the declared next step.
 ```
 
-The `verdict` vocabulary (`accepted | rejected | escalate`) and the `next-consequence` vocabulary (`advance | halt | retry | escalate`) are the normative enums. An execution framework MAY carry richer internal verdicts, but what crosses the seam MUST map onto these.
+The `verdict` vocabulary (`accepted | rejected | escalate | not-admitted`) and the `next-consequence` vocabulary (`advance | halt | retry | escalate`) are the normative enums. On `not-admitted`, `retry` against the same executor is only meaningful after its capabilities change; the expected consequences are `halt` or `escalate` (route elsewhere, or surface to a human). An execution framework MAY carry richer internal verdicts, but what crosses the seam MUST map onto these.
 
 ---
 
@@ -63,7 +74,7 @@ The canonical consumer is the producing specification framework, reconciling ver
 
 ## Artifact return
 
-Produced artifacts travel back **per the WorkUnit's declared `artifact-delivery` mode**: `inline` puts the artifact body in the event by value (seam stays store-free); `workspace` means the executor wrote into the declared workspace (e.g. committed to a local git clone) and the event carries the path and resulting ref. In **both** modes every artifact carries a `content-hash`, so an accepted artifact is attributable and verifiable regardless of transport. The consumer never fetches from an undeclared location — either the content is in the event, or it is at the workspace the *WorkUnit itself* declared.
+Produced work returns **per the WorkUnit's declared `artifact-delivery` mode**. `inline`: artifact bodies travel in the event by value, each content-hash identified. `repository`: the run landed in the WorkUnit-declared repository per its integration method, and the event is **status plus refs only** — `delivery-result` carries the branch, the resulting commit (which *is* the content hash over the produced tree; git provides the canonicalization), and the PR URL when the method was pull-request. Per-cell artifact payloads are omitted in repository mode; cell `output.path` declarations in the WorkUnit identify the files within the landed commit. The consumer never fetches from an undeclared location — either the content is in the event, or it is at the repository the *WorkUnit itself* declared.
 
 ## Guarantees this contract must uphold
 

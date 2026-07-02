@@ -12,7 +12,9 @@
         "tier": "constrained-implementer",
         "acceptance-class": "needs-verdict",
         "ladder-position": 0,
-        "artifact-delivery": { "mode": "inline" },
+        "artifact-delivery": {
+          "mode": "inline"
+        },
         "spmc-bundle": {
           "model": {
             "capability-tag": "constrained-implementer",
@@ -20,13 +22,19 @@
               "provider": "example-endpoint",
               "model-id": "m1",
               "quantization": "fp8",
-              "invocation": { "temperature": 0 }
+              "invocation": {
+                "temperature": 0
+              }
             }
           },
           "context-pool": {
             "bundle-form-profile": "n-quads-canonical",
             "fragments": [
-              { "id": "frag:order-entity", "role": "data-model", "content": "Order { id, lines[], total }" }
+              {
+                "id": "frag:order-entity",
+                "role": "data-model",
+                "content": "Order { id, lines[], total }"
+              }
             ]
           }
         },
@@ -35,112 +43,266 @@
             {
               "id": "c-test",
               "requires": [],
-              "schema": { "shape-language": "JSON Schema", "document": { "type": "object", "required": ["tests"] } },
-              "prompt": { "content": "Write failing unit tests for computing an order total." },
-              "context-refs": [ "frag:order-entity" ],
-              "output": { "artifact-id": "art:order-total-tests", "media-type": "text/x-python" }
+              "schema": {
+                "shape-language": "JSON Schema",
+                "document": {
+                  "type": "object",
+                  "required": [
+                    "tests"
+                  ]
+                }
+              },
+              "prompt": {
+                "content": "Write failing unit tests for computing an order total."
+              },
+              "context-refs": [
+                "frag:order-entity"
+              ],
+              "output": {
+                "artifact-id": "art:order-total-tests",
+                "media-type": "text/x-python"
+              }
             },
             {
               "id": "c-impl",
-              "requires": [ "c-test" ],
-              "schema": { "shape-language": "JSON Schema", "document": { "type": "object", "required": ["code"] } },
-              "prompt": { "content": "Implement order total so the provided tests pass." },
-              "context-refs": [ "frag:order-entity" ],
-              "output": { "artifact-id": "art:order-total-impl", "media-type": "text/x-python" }
+              "requires": [
+                "c-test"
+              ],
+              "schema": {
+                "shape-language": "JSON Schema",
+                "document": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ]
+                }
+              },
+              "prompt": {
+                "content": "Implement order total so the provided tests pass."
+              },
+              "context-refs": [
+                "frag:order-entity"
+              ],
+              "output": {
+                "artifact-id": "art:order-total-impl",
+                "media-type": "text/x-python"
+              }
             }
           ]
         }
       }
     },
     {
-      "name": "workspace-delivery-valid",
+      "name": "repository-delivery-remote-pr",
       "expect": "valid",
-      "exercises": "declared workspace delivery (e.g. local git clone in the execution engine)",
-      "mutate": { "set": { "artifact-delivery": { "mode": "workspace", "workspace": { "kind": "git", "location": "/srv/exec/clones/checkout", "ref": "main" } } } }
+      "exercises": "repository mode: remote URL, run lands as a pull request",
+      "mutate": {
+        "set": {
+          "artifact-delivery": {
+            "mode": "repository",
+            "repository": {
+              "url": "https://github.com/example/checkout.git",
+              "base-ref": "main",
+              "integration": {
+                "method": "pull-request",
+                "target-ref": "main"
+              }
+            }
+          }
+        }
+      }
     },
     {
-      "name": "workspace-mode-without-workspace",
+      "name": "repository-delivery-local-file-url",
+      "expect": "valid",
+      "exercises": "repository mode covers local development via file:/// URL (one mode, two environments)",
+      "mutate": {
+        "set": {
+          "artifact-delivery": {
+            "mode": "repository",
+            "repository": {
+              "url": "file:///srv/exec/clones/checkout",
+              "integration": {
+                "method": "push-branch"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "repository-mode-without-repository",
       "expect": "invalid",
-      "exercises": "delivery: mode=workspace requires a declared workspace (no undeclared store)",
-      "mutate": { "set": { "artifact-delivery": { "mode": "workspace" } } }
+      "exercises": "delivery: mode=repository requires the declared repository (no undeclared destination)",
+      "mutate": {
+        "set": {
+          "artifact-delivery": {
+            "mode": "repository"
+          }
+        }
+      }
+    },
+    {
+      "name": "repository-without-integration",
+      "expect": "invalid",
+      "exercises": "producer must know how the run lands (push-branch vs pull-request) to reconcile",
+      "mutate": {
+        "set": {
+          "artifact-delivery": {
+            "mode": "repository",
+            "repository": {
+              "url": "https://github.com/example/checkout.git"
+            }
+          }
+        }
+      }
     },
     {
       "name": "missing-artifact-delivery",
       "expect": "invalid",
       "exercises": "envelope: artifact transport must be declared",
-      "mutate": { "remove": ["artifact-delivery"] }
+      "mutate": {
+        "remove": [
+          "artifact-delivery"
+        ]
+      }
     },
     {
       "name": "missing-bundle-hash",
       "expect": "invalid",
       "exercises": "envelope: bundle-hash required (identity)",
-      "mutate": { "remove": ["bundle-hash"] }
+      "mutate": {
+        "remove": [
+          "bundle-hash"
+        ]
+      }
     },
     {
       "name": "bad-acceptance-class",
       "expect": "invalid",
       "exercises": "envelope: acceptance-class enum",
-      "mutate": { "set": { "acceptance-class": "maybe" } }
+      "mutate": {
+        "set": {
+          "acceptance-class": "maybe"
+        }
+      }
     },
     {
       "name": "model-name-without-binding",
       "expect": "invalid",
       "exercises": "foundation RFC 0002: Model must be a binding, not a bare name",
-      "mutate": { "set": { "spmc-bundle.model": { "capability-tag": "impl", "name": "m1" } } }
+      "mutate": {
+        "set": {
+          "spmc-bundle.model": {
+            "capability-tag": "impl",
+            "name": "m1"
+          }
+        }
+      }
     },
     {
       "name": "binding-missing-quantization",
       "expect": "invalid",
       "exercises": "foundation RFC 0002: served precision is part of identity",
-      "mutate": { "remove": ["spmc-bundle.model.binding.quantization"] }
+      "mutate": {
+        "remove": [
+          "spmc-bundle.model.binding.quantization"
+        ]
+      }
     },
     {
       "name": "cell-schema-missing-document",
       "expect": "invalid",
       "exercises": "executability: the shape DOCUMENT must travel inline (executor validates locally, no callback)",
-      "mutate": { "remove": ["cell-graph.cells.0.schema.document"] }
+      "mutate": {
+        "remove": [
+          "cell-graph.cells.0.schema.document"
+        ]
+      }
     },
     {
       "name": "cell-schema-missing-shape-language",
       "expect": "invalid",
       "exercises": "foundation RFC 0002: shape language pinned per call",
-      "mutate": { "remove": ["cell-graph.cells.0.schema.shape-language"] }
+      "mutate": {
+        "remove": [
+          "cell-graph.cells.0.schema.shape-language"
+        ]
+      }
     },
     {
       "name": "cell-prompt-missing-content",
       "expect": "invalid",
       "exercises": "executability: actual prompt content inline, not a ref",
-      "mutate": { "set": { "cell-graph.cells.0.prompt": { "prompt-ref": "urn:p" } } }
+      "mutate": {
+        "set": {
+          "cell-graph.cells.0.prompt": {
+            "prompt-ref": "urn:p"
+          }
+        }
+      }
     },
     {
       "name": "cell-missing-output",
       "expect": "invalid",
       "exercises": "executability: every cell declares the artifact it produces ('where to do it')",
-      "mutate": { "remove": ["cell-graph.cells.1.output"] }
+      "mutate": {
+        "remove": [
+          "cell-graph.cells.1.output"
+        ]
+      }
     },
     {
       "name": "unresolvable-context-ref",
       "expect": "invalid",
-      "exercises": "structural: every context-ref resolves within the unit's context-pool (frozen input — no external fetch)",
-      "mutate": { "set": { "cell-graph.cells.0.context-refs": [ "frag:not-in-pool" ] } }
+      "exercises": "structural: every context-ref resolves within the unit's context-pool (frozen input \u2014 no external fetch)",
+      "mutate": {
+        "set": {
+          "cell-graph.cells.0.context-refs": [
+            "frag:not-in-pool"
+          ]
+        }
+      }
     },
     {
       "name": "cross-unit-edge",
       "expect": "invalid",
       "exercises": "structural: no cross-unit edges in cell-graph",
-      "mutate": { "set": { "cell-graph.cells.1.requires": [ "urn:cell:in-another-unit" ] } }
+      "mutate": {
+        "set": {
+          "cell-graph.cells.1.requires": [
+            "urn:cell:in-another-unit"
+          ]
+        }
+      }
     },
     {
       "name": "empty-cell-graph",
       "expect": "invalid",
       "exercises": "cell-graph shape: at least one cell",
-      "mutate": { "set": { "cell-graph": { "cells": [] } } }
+      "mutate": {
+        "set": {
+          "cell-graph": {
+            "cells": []
+          }
+        }
+      }
     },
     {
       "name": "extra-framework-field-allowed",
       "expect": "valid",
       "exercises": "interiors beyond the foundation floor stay open: framework-specific fields allowed",
-      "mutate": { "set": { "spmc-bundle.context-pool.dddSpecificThing": { "anything": true }, "cell-graph.cells.0.gate": { "kind": "pytest", "cmd": "pytest -q" } } }
+      "mutate": {
+        "set": {
+          "spmc-bundle.context-pool.dddSpecificThing": {
+            "anything": true
+          },
+          "cell-graph.cells.0.gate": {
+            "kind": "pytest",
+            "cmd": "pytest -q"
+          }
+        }
+      }
     }
   ]
 }

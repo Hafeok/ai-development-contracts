@@ -14,11 +14,18 @@ An **execution framework** conforms to the contracts layer when it accepts any w
 - [ ] It walks `cell-graph` as a sealed interior; it does not expect or require cross-unit edges.
 - [ ] It does **not** require the producer to adopt an executor-specific WorkUnit format (it conforms to the published shape).
 
+## Publishing capabilities
+
+- [ ] The framework publishes a **CapabilityManifest** (executor-id, servable bindings, delivery modes/schemes/methods, shape languages, gate kinds) and keeps it current when its capabilities change.
+- [ ] Admission is enforced at the boundary regardless of any manifest: a unit whose requirements the framework cannot cover is answered with `verdict: not-admitted` and the concrete `missing-capabilities` list — never a silent failure, never a partial run.
+- [ ] `operational` data in the manifest is advisory; the framework never reports a unit inexecutable for operational reasons (capacity is a queueing concern, not a capability gap).
+
 ## Emitting VerdictEvents
 
 - [ ] Every reached verdict is emitted as a VerdictEvent carrying all schema fields.
-- [ ] Produced artifacts are returned **per the unit's declared `artifact-delivery` mode** — inline by value, or written to the declared workspace with path+ref in the event — and every artifact carries a `content-hash` in either mode.
-- [ ] The framework writes artifacts **only** to the workspace the WorkUnit declared; never to an undeclared location.
+- [ ] Produced work is delivered **per the unit's declared `artifact-delivery` mode** — inline artifacts by value (content-hash identified), or the run landed in the declared repository per its integration method with `delivery-result` (branch, commit, PR URL) in the event.
+- [ ] The framework writes **only** to the repository the WorkUnit declared; never to an undeclared location. Concurrency isolation against that repository (worktrees, clones) is the framework's own concern.
+- [ ] Repository credentials and forge-API access are held by the framework under the Execution Contract's credential discipline (work-unit-scoped, short-lived); they are never read from the WorkUnit. Opening a PR is a declared capability.
 - [ ] The event is **self-describing**: reconcilable by a consumer that never saw the dispatch (`unit-ref`, `parent-deliverable`, `bundle-hash` all echoed).
 - [ ] `bundle-hash` echoes the exact frozen bundle the verdict ran against — provenance is reproducible.
 - [ ] `verdict` maps onto the normative enum `accepted | rejected | escalate`; it is a declared artifact, not a boolean exit code.

@@ -120,12 +120,18 @@ def unit_to_rdf(unit):
         adn = BNode(); g.add((root, URIRef(WU + "artifact-delivery"), adn))
         if "mode" in ad:
             lit(adn, "mode", str(ad["mode"]))
-        ws = ad.get("workspace")
-        if ws is not None:
-            wsn = BNode(); g.add((adn, URIRef(WU + "workspace"), wsn))
-            for k in ("kind", "location", "ref"):
-                if k in ws:
-                    lit(wsn, k, str(ws[k]))
+        repo = ad.get("repository")
+        if repo is not None:
+            rn = BNode(); g.add((adn, URIRef(WU + "repository"), rn))
+            for k in ("url", "base-ref"):
+                if k in repo:
+                    lit(rn, k, str(repo[k]))
+            integ = repo.get("integration")
+            if integ is not None:
+                inode = BNode(); g.add((rn, URIRef(WU + "integration"), inode))
+                for k in ("method", "target-ref", "branch-name"):
+                    if k in integ:
+                        lit(inode, k, str(integ[k]))
 
     b = unit.get("spmc-bundle")
     if b is not None:
@@ -264,11 +270,16 @@ def validate_verdict_json(event):
 
 
 def run_verdict_suite():
-    base = next(v["event"] for v in VE_VECTORS["vectors"] if v.get("name") == "minimal-valid-inline")
+    by_name = {v["name"]: v for v in VE_VECTORS["vectors"]}
+    base = by_name["minimal-valid-inline"]["event"]
     print("\nVerdictEvent (JSON):\n")
     failures = []
     for vec in VE_VECTORS["vectors"]:
-        event = vec["event"] if "event" in vec else apply_mutation(base, vec["mutate"])
+        if "event" in vec:
+            event = vec["event"]
+        else:
+            b = by_name[vec["mutate_base"]]["event"] if "mutate_base" in vec else base
+            event = apply_mutation(b, vec["mutate"])
         got = "valid" if validate_verdict_json(event) else "invalid"
         ok = got == vec["expect"]
         print(f"  {'ok ' if ok else 'XX '}{vec['name']:<38} expect={vec['expect']:<7} json={got:<7} ({vec['exercises']})")
@@ -281,7 +292,31 @@ def run_verdict_suite():
     return 0
 
 
+CM_SCHEMA = json.loads((HERE / "capability-manifest.schema.json").read_text())
+CM_VECTORS = json.loads((HERE / "test-vectors" / "capability-manifest.vectors.json").read_text())
+
+
+def run_manifest_suite():
+    base = next(v["manifest"] for v in CM_VECTORS["vectors"] if v.get("name") == "minimal-valid")
+    print("\nCapabilityManifest (JSON):\n")
+    validator = Draft202012Validator(CM_SCHEMA)
+    failures = []
+    for vec in CM_VECTORS["vectors"]:
+        m = vec["manifest"] if "manifest" in vec else apply_mutation(base, vec["mutate"])
+        got = "valid" if not sorted(validator.iter_errors(m), key=str) else "invalid"
+        ok = got == vec["expect"]
+        print(f"  {'ok ' if ok else 'XX '}{vec['name']:<38} expect={vec['expect']:<7} json={got:<7} ({vec['exercises']})")
+        if not ok:
+            failures.append(vec["name"])
+    if failures:
+        print(f"\nCapabilityManifest schema disagrees on: {failures}")
+        return 1
+    print(f"\nCapabilityManifest JSON encoding agrees with all {len(CM_VECTORS['vectors'])} vectors.")
+    return 0
+
+
 if __name__ == "__main__":
     rc = main()
     rc = run_verdict_suite() or rc
+    rc = run_manifest_suite() or rc
     sys.exit(rc)

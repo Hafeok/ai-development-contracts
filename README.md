@@ -51,8 +51,9 @@ One rule says *who writes it*; the other says *where it sits*. This repository i
 |----------|-----------|---------|------------|
 | **WorkUnit** | specification → execution | by value (bundle inlined; hash is identity) | [contracts/work-unit.md](contracts/work-unit.md) |
 | **VerdictEvent** | execution → stream | by event (self-describing; carries own lineage) | [contracts/verdict-event.md](contracts/verdict-event.md) |
+| **CapabilityManifest** | execution → published | executor self-description; matched pre-dispatch | [contracts/capability-manifest.md](contracts/capability-manifest.md) |
 
-Outbound: **WorkUnit**. Inbound: **VerdictEvent**. Nothing else crosses the seam — no live call, no shared store, no shared endpoint. Two schemas, two emit-points. That is the entire surface area of the coupling.
+Per run: **WorkUnit** out, **VerdictEvent** back. Out of band: the executor publishes a **CapabilityManifest** producers match against before dispatch. Nothing else crosses the seam — no live call, no shared store, no shared endpoint. Two schemas, two emit-points. That is the entire surface area of the coupling.
 
 ## Build against these
 
