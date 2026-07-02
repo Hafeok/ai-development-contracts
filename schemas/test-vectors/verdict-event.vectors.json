@@ -1,0 +1,67 @@
+{
+  "$comment": "Test vectors for VerdictEvent (JSON encoding; SHACL pending — must pass these same vectors when added).",
+  "vectors": [
+    {
+      "name": "minimal-valid-inline",
+      "expect": "valid",
+      "exercises": "complete verdict with inline artifact return",
+      "event": {
+        "event-id": "evt-1",
+        "emitted-at": "2026-07-01T22:14:00Z",
+        "unit-ref": "urn:workunit:min",
+        "parent-deliverable": "urn:deliverable:d",
+        "bundle-hash": "sha256:abc123",
+        "verdict": "accepted",
+        "tier-ran": "constrained-implementer",
+        "next-consequence": "advance",
+        "cell-results": [
+          {
+            "cell-id": "c-test",
+            "verdict": "accepted",
+            "artifact": {
+              "artifact-id": "art:order-total-tests",
+              "content-hash": "sha256:deadbeef",
+              "delivery": { "mode": "inline", "content": "def test_total(): ..." }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "workspace-artifact-valid",
+      "expect": "valid",
+      "exercises": "workspace delivery: path + commit ref, hash still present",
+      "mutate": { "set": { "cell-results.0.artifact.delivery": { "mode": "workspace", "path": "src/order/total.py", "ref": "git:4f2a9c1" } } }
+    },
+    {
+      "name": "artifact-without-content-hash",
+      "expect": "invalid",
+      "exercises": "provenance: every artifact hash-identified in every mode",
+      "mutate": { "remove": ["cell-results.0.artifact.content-hash"] }
+    },
+    {
+      "name": "workspace-artifact-without-path",
+      "expect": "invalid",
+      "exercises": "workspace delivery requires the written path",
+      "mutate": { "set": { "cell-results.0.artifact.delivery": { "mode": "workspace" } } }
+    },
+    {
+      "name": "bad-verdict",
+      "expect": "invalid",
+      "exercises": "verdict enum is the seam vocabulary",
+      "mutate": { "set": { "verdict": "kinda-ok" } }
+    },
+    {
+      "name": "missing-bundle-hash",
+      "expect": "invalid",
+      "exercises": "attribution: verdict must echo the frozen bundle identity",
+      "mutate": { "remove": ["bundle-hash"] }
+    },
+    {
+      "name": "empty-cell-results",
+      "expect": "invalid",
+      "exercises": "a unit verdict carries per-cell evidence",
+      "mutate": { "set": { "cell-results": [] } }
+    }
+  ]
+}

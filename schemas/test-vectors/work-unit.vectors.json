@@ -1,0 +1,146 @@
+{
+  "$comment": "Shared conformance test vectors, v2 (executable SPMC package). Encoding-neutral logical WorkUnits + expected verdicts. Every normative schema must agree with every vector and with each other. Structural invariants enforced by the harness for all encodings: (1) no cross-unit edges, (2) every cell context-ref resolves in the unit's context-pool.",
+  "vectors": [
+    {
+      "name": "minimal-valid",
+      "expect": "valid",
+      "exercises": "complete executable package: per-cell S+P inline, unit-level M binding, C pool + refs, inline delivery",
+      "unit": {
+        "unit-ref": "urn:workunit:min",
+        "parent-deliverable": "urn:deliverable:d",
+        "bundle-hash": "sha256:abc123",
+        "tier": "constrained-implementer",
+        "acceptance-class": "needs-verdict",
+        "ladder-position": 0,
+        "artifact-delivery": { "mode": "inline" },
+        "spmc-bundle": {
+          "model": {
+            "capability-tag": "constrained-implementer",
+            "binding": {
+              "provider": "example-endpoint",
+              "model-id": "m1",
+              "quantization": "fp8",
+              "invocation": { "temperature": 0 }
+            }
+          },
+          "context-pool": {
+            "bundle-form-profile": "n-quads-canonical",
+            "fragments": [
+              { "id": "frag:order-entity", "role": "data-model", "content": "Order { id, lines[], total }" }
+            ]
+          }
+        },
+        "cell-graph": {
+          "cells": [
+            {
+              "id": "c-test",
+              "requires": [],
+              "schema": { "shape-language": "JSON Schema", "document": { "type": "object", "required": ["tests"] } },
+              "prompt": { "content": "Write failing unit tests for computing an order total." },
+              "context-refs": [ "frag:order-entity" ],
+              "output": { "artifact-id": "art:order-total-tests", "media-type": "text/x-python" }
+            },
+            {
+              "id": "c-impl",
+              "requires": [ "c-test" ],
+              "schema": { "shape-language": "JSON Schema", "document": { "type": "object", "required": ["code"] } },
+              "prompt": { "content": "Implement order total so the provided tests pass." },
+              "context-refs": [ "frag:order-entity" ],
+              "output": { "artifact-id": "art:order-total-impl", "media-type": "text/x-python" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "workspace-delivery-valid",
+      "expect": "valid",
+      "exercises": "declared workspace delivery (e.g. local git clone in the execution engine)",
+      "mutate": { "set": { "artifact-delivery": { "mode": "workspace", "workspace": { "kind": "git", "location": "/srv/exec/clones/checkout", "ref": "main" } } } }
+    },
+    {
+      "name": "workspace-mode-without-workspace",
+      "expect": "invalid",
+      "exercises": "delivery: mode=workspace requires a declared workspace (no undeclared store)",
+      "mutate": { "set": { "artifact-delivery": { "mode": "workspace" } } }
+    },
+    {
+      "name": "missing-artifact-delivery",
+      "expect": "invalid",
+      "exercises": "envelope: artifact transport must be declared",
+      "mutate": { "remove": ["artifact-delivery"] }
+    },
+    {
+      "name": "missing-bundle-hash",
+      "expect": "invalid",
+      "exercises": "envelope: bundle-hash required (identity)",
+      "mutate": { "remove": ["bundle-hash"] }
+    },
+    {
+      "name": "bad-acceptance-class",
+      "expect": "invalid",
+      "exercises": "envelope: acceptance-class enum",
+      "mutate": { "set": { "acceptance-class": "maybe" } }
+    },
+    {
+      "name": "model-name-without-binding",
+      "expect": "invalid",
+      "exercises": "foundation RFC 0002: Model must be a binding, not a bare name",
+      "mutate": { "set": { "spmc-bundle.model": { "capability-tag": "impl", "name": "m1" } } }
+    },
+    {
+      "name": "binding-missing-quantization",
+      "expect": "invalid",
+      "exercises": "foundation RFC 0002: served precision is part of identity",
+      "mutate": { "remove": ["spmc-bundle.model.binding.quantization"] }
+    },
+    {
+      "name": "cell-schema-missing-document",
+      "expect": "invalid",
+      "exercises": "executability: the shape DOCUMENT must travel inline (executor validates locally, no callback)",
+      "mutate": { "remove": ["cell-graph.cells.0.schema.document"] }
+    },
+    {
+      "name": "cell-schema-missing-shape-language",
+      "expect": "invalid",
+      "exercises": "foundation RFC 0002: shape language pinned per call",
+      "mutate": { "remove": ["cell-graph.cells.0.schema.shape-language"] }
+    },
+    {
+      "name": "cell-prompt-missing-content",
+      "expect": "invalid",
+      "exercises": "executability: actual prompt content inline, not a ref",
+      "mutate": { "set": { "cell-graph.cells.0.prompt": { "prompt-ref": "urn:p" } } }
+    },
+    {
+      "name": "cell-missing-output",
+      "expect": "invalid",
+      "exercises": "executability: every cell declares the artifact it produces ('where to do it')",
+      "mutate": { "remove": ["cell-graph.cells.1.output"] }
+    },
+    {
+      "name": "unresolvable-context-ref",
+      "expect": "invalid",
+      "exercises": "structural: every context-ref resolves within the unit's context-pool (frozen input — no external fetch)",
+      "mutate": { "set": { "cell-graph.cells.0.context-refs": [ "frag:not-in-pool" ] } }
+    },
+    {
+      "name": "cross-unit-edge",
+      "expect": "invalid",
+      "exercises": "structural: no cross-unit edges in cell-graph",
+      "mutate": { "set": { "cell-graph.cells.1.requires": [ "urn:cell:in-another-unit" ] } }
+    },
+    {
+      "name": "empty-cell-graph",
+      "expect": "invalid",
+      "exercises": "cell-graph shape: at least one cell",
+      "mutate": { "set": { "cell-graph": { "cells": [] } } }
+    },
+    {
+      "name": "extra-framework-field-allowed",
+      "expect": "valid",
+      "exercises": "interiors beyond the foundation floor stay open: framework-specific fields allowed",
+      "mutate": { "set": { "spmc-bundle.context-pool.dddSpecificThing": { "anything": true }, "cell-graph.cells.0.gate": { "kind": "pytest", "cmd": "pytest -q" } } }
+    }
+  ]
+}

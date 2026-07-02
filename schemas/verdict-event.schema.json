@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Hafeok/ai-development-contracts/schemas/verdict-event.schema.json",
+  "title": "VerdictEvent",
+  "description": "Normative JSON encoding of the VerdictEvent seam contract. Self-describing; carries produced artifacts back per the WorkUnit's declared artifact-delivery mode: inline (content by value) or workspace (path + ref into the declared workspace). Every artifact is content-hash identified in both modes, so provenance holds regardless of transport.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event-id",
+    "emitted-at",
+    "unit-ref",
+    "parent-deliverable",
+    "bundle-hash",
+    "verdict",
+    "tier-ran",
+    "cell-results",
+    "next-consequence"
+  ],
+  "properties": {
+    "event-id": { "type": "string", "minLength": 1 },
+    "emitted-at": { "type": "string", "format": "date-time" },
+    "unit-ref": { "type": "string", "minLength": 1 },
+    "parent-deliverable": { "type": "string", "minLength": 1 },
+    "bundle-hash": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+:[A-Za-z0-9+/=_-]+$",
+      "description": "Echoes the exact frozen bundle this verdict ran against."
+    },
+    "verdict": { "type": "string", "enum": ["accepted", "rejected", "escalate"] },
+    "tier-ran": { "type": "string", "minLength": 1 },
+    "next-consequence": { "type": "string", "enum": ["advance", "halt", "retry", "escalate"] },
+    "cell-results": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/cellResult" }
+    }
+  },
+  "$defs": {
+    "cellResult": {
+      "type": "object",
+      "required": ["cell-id", "verdict"],
+      "properties": {
+        "cell-id": { "type": "string", "minLength": 1, "description": "Echoes the WorkUnit cell id." },
+        "verdict": { "type": "string", "enum": ["accepted", "rejected", "skipped"] },
+        "artifact": { "$ref": "#/$defs/artifact" },
+        "evidence": { "type": "object", "description": "Executor's evidence (gate output, validation report). Interior open." }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "description": "The produced artifact, identified by content hash in every mode. Exactly one delivery form, matching the WorkUnit's artifact-delivery mode.",
+      "required": ["artifact-id", "content-hash", "delivery"],
+      "properties": {
+        "artifact-id": { "type": "string", "minLength": 1, "description": "Echoes the cell's declared output artifact-id." },
+        "content-hash": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+:[A-Za-z0-9+/=_-]+$"
+        },
+        "media-type": { "type": "string" },
+        "delivery": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["mode", "content"],
+              "properties": {
+                "mode": { "const": "inline" },
+                "content": { "type": "string", "description": "The artifact body, by value." }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["mode", "path"],
+              "properties": {
+                "mode": { "const": "workspace" },
+                "path": { "type": "string", "minLength": 1, "description": "Workspace-relative path written." },
+                "ref": { "type": "string", "description": "Resulting ref/commit in the workspace (e.g. git commit)." }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

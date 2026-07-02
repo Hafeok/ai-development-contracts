@@ -1,0 +1,91 @@
+{
+  "@context": {
+    "@vocab": "https://ai-development-contracts.example/work-unit#",
+    "unit-ref": "@id"
+  },
+  "@type": "WorkUnit",
+  "unit-ref": "urn:workunit:min",
+  "parent-deliverable": "urn:deliverable:d",
+  "bundle-hash": "sha256:abc123",
+  "tier": "constrained-implementer",
+  "acceptance-class": "needs-verdict",
+  "ladder-position": 0,
+  "artifact-delivery": {
+    "mode": "inline"
+  },
+  "spmc-bundle": {
+    "model": {
+      "capability-tag": "constrained-implementer",
+      "binding": {
+        "provider": "example-endpoint",
+        "model-id": "m1",
+        "quantization": "fp8",
+        "invocation": {
+          "temperature": 0
+        }
+      }
+    },
+    "context-pool": {
+      "bundle-form-profile": "n-quads-canonical",
+      "fragments": [
+        {
+          "id": "frag:order-entity",
+          "role": "data-model",
+          "content": "Order { id, lines[], total }"
+        }
+      ]
+    }
+  },
+  "cell-graph": {
+    "cells": [
+      {
+        "id": "c-test",
+        "requires": [],
+        "schema": {
+          "shape-language": "JSON Schema",
+          "document": {
+            "type": "object",
+            "required": [
+              "tests"
+            ]
+          }
+        },
+        "prompt": {
+          "content": "Write failing unit tests for computing an order total."
+        },
+        "context-refs": [
+          "frag:order-entity"
+        ],
+        "output": {
+          "artifact-id": "art:order-total-tests",
+          "media-type": "text/x-python"
+        }
+      },
+      {
+        "id": "c-impl",
+        "requires": [
+          "c-test"
+        ],
+        "schema": {
+          "shape-language": "JSON Schema",
+          "document": {
+            "type": "object",
+            "required": [
+              "code"
+            ]
+          }
+        },
+        "prompt": {
+          "content": "Implement order total so the provided tests pass."
+        },
+        "context-refs": [
+          "frag:order-entity"
+        ],
+        "output": {
+          "artifact-id": "art:order-total-impl",
+          "media-type": "text/x-python"
+        }
+      }
+    ]
+  }
+}

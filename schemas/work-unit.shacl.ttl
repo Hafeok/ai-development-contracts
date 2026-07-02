@@ -1,0 +1,98 @@
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix wu:   <https://ai-development-contracts.example/work-unit#> .
+
+# Normative SHACL encoding of the WorkUnit seam contract, v2 (executable package).
+# Mirrors work-unit.schema.json: envelope + executability pinned, interiors beyond
+# the foundation floor open. MUST agree with the JSON Schema on every shared test
+# vector. Two invariants live in the conformance harness for both encodings
+# equally (SHACL/JSON Schema cannot express them): (1) no cross-unit edges,
+# (2) every cell context-ref resolves within the unit's context-pool.
+
+wu:WorkUnitShape
+    a sh:NodeShape ;
+    sh:targetClass wu:WorkUnit ;
+    sh:property [ sh:path wu:unit-ref           ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:parent-deliverable ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:bundle-hash        ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:pattern "^[a-z0-9-]+:[A-Za-z0-9+/=_-]+$" ] ;
+    sh:property [ sh:path wu:tier               ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:acceptance-class   ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( "auto-commit-if-green" "needs-verdict" ) ] ;
+    sh:property [ sh:path wu:ladder-position    ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path wu:artifact-delivery  ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:ArtifactDeliveryShape ] ;
+    sh:property [ sh:path wu:spmc-bundle        ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:SPMCBundleShape ] ;
+    sh:property [ sh:path wu:cell-graph         ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:CellGraphShape ] .
+
+wu:ArtifactDeliveryShape
+    a sh:NodeShape ;
+    sh:property [ sh:path wu:mode ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "inline" "workspace" ) ] ;
+    # mode=workspace requires a workspace node; mode=inline requires none.
+    sh:xone (
+        [ a sh:NodeShape ;
+          sh:property [ sh:path wu:mode ; sh:hasValue "inline" ] ]
+        [ a sh:NodeShape ;
+          sh:property [ sh:path wu:mode ; sh:hasValue "workspace" ] ;
+          sh:property [ sh:path wu:workspace ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:WorkspaceShape ] ]
+    ) .
+
+wu:WorkspaceShape
+    a sh:NodeShape ;
+    sh:property [ sh:path wu:kind     ; sh:datatype xsd:string ; sh:minCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:location ; sh:datatype xsd:string ; sh:minCount 1 ; sh:minLength 1 ] .
+
+wu:SPMCBundleShape
+    a sh:NodeShape ;
+    # Unit-level carriers: M (one binding) and C (fragment pool). S and P are per-cell.
+    sh:property [ sh:path wu:model        ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:ModelAxisShape ] ;
+    sh:property [ sh:path wu:context-pool ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:ContextPoolShape ] .
+
+wu:ModelAxisShape
+    a sh:NodeShape ;
+    sh:property [ sh:path wu:binding ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:ModelBindingShape ] .
+
+wu:ModelBindingShape
+    a sh:NodeShape ;
+    sh:property [ sh:path wu:provider     ; sh:datatype xsd:string ; sh:minCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:model-id     ; sh:datatype xsd:string ; sh:minCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:quantization ; sh:datatype xsd:string ; sh:minCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:architecture ; sh:in ( "dense" "moe" ) ; sh:maxCount 1 ] ;
+    sh:property [ sh:path wu:invocation   ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+wu:ContextPoolShape
+    a sh:NodeShape ;
+    # Fragments each conform; pool may be empty (a unit whose cells need no context).
+    sh:property [ sh:path wu:fragment ; sh:node wu:ContextFragmentShape ] .
+
+wu:ContextFragmentShape
+    a sh:NodeShape ;
+    sh:property [ sh:path wu:id      ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:content ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+wu:CellGraphShape
+    a sh:NodeShape ;
+    sh:property [ sh:path wu:cell ; sh:minCount 1 ; sh:node wu:CellShape ] .
+
+wu:CellShape
+    a sh:NodeShape ;
+    sh:property [ sh:path wu:id ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:requires ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:schema ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:CellSchemaShape ] ;
+    sh:property [ sh:path wu:prompt ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:CellPromptShape ] ;
+    sh:property [ sh:path wu:context-ref ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:output ; sh:minCount 1 ; sh:maxCount 1 ; sh:node wu:CellOutputShape ] .
+
+wu:CellSchemaShape
+    a sh:NodeShape ;
+    # RFC 0002: shape language pinned. Executability: the shape DOCUMENT travels inline.
+    sh:property [ sh:path wu:shape-language ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path wu:document       ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+wu:CellPromptShape
+    a sh:NodeShape ;
+    # Executability: actual prompt content inline.
+    sh:property [ sh:path wu:content ; sh:minCount 1 ; sh:minLength 1 ] .
+
+wu:CellOutputShape
+    a sh:NodeShape ;
+    sh:property [ sh:path wu:artifact-id ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] .
