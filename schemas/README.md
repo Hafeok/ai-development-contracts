@@ -36,6 +36,8 @@ Adding a third normative encoding (say protobuf) means adding its schema **and m
 | WorkUnit | `work-unit.schema.json` | `work-unit.shacl.ttl` | 18 |
 | VerdictEvent | `verdict-event.schema.json` | pending (same vectors will govern) | 10 |
 | CapabilityManifest | `capability-manifest.schema.json` | pending (same vectors will govern) | 4 |
+| UIIntent | `ui-intent.schema.json` | pending (same vectors will govern) | 8 |
+| ReificationReport | `reification-report.schema.json` | pending (same vectors will govern) | 7 |
 
 ## What is pinned
 

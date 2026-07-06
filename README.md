@@ -1,6 +1,6 @@
 # AI Development Contracts
 
-**The concrete schemas that a specification framework and an execution framework share.** This repository defines the wire-level contracts that cross the seam between the two pillars — the exact shape of what specification hands to execution, and what execution hands back — so that any conforming specification framework can be paired with any conforming execution framework.
+**The concrete schemas that a specification framework shares with its peer frameworks.** Two seam instances live here: the Build seam (specification ⟷ execution) and the Reification seam (specification ⟷ interface) — one pattern, per foundation RFC 0004. This repository defines the wire-level contracts that cross the seam between the two pillars — the exact shape of what specification hands to execution, and what execution hands back — so that any conforming specification framework can be paired with any conforming execution framework.
 
 > [AI Development Foundations](https://github.com/Hafeok/ai-development-foundations) defines *that* a seam exists and *who owns it*. This repository defines *what actually crosses it*, byte for byte.
 
@@ -52,6 +52,8 @@ One rule says *who writes it*; the other says *where it sits*. This repository i
 | **WorkUnit** | specification → execution | by value (bundle inlined; hash is identity) | [contracts/work-unit.md](contracts/work-unit.md) |
 | **VerdictEvent** | execution → stream | by event (self-describing; carries own lineage) | [contracts/verdict-event.md](contracts/verdict-event.md) |
 | **CapabilityManifest** | execution → published | executor self-description; matched pre-dispatch | [contracts/capability-manifest.md](contracts/capability-manifest.md) |
+| **UIIntent** | specification → interface | by value; the meaning of a UI, ready to build | [contracts/ui-intent.md](contracts/ui-intent.md) |
+| **ReificationReport** | interface → stream | by event; built / unreifiable-with-reason / obligations | [contracts/reification-report.md](contracts/reification-report.md) |
 
 Per run: **WorkUnit** out, **VerdictEvent** back. Out of band: the executor publishes a **CapabilityManifest** producers match against before dispatch. Nothing else crosses the seam — no live call, no shared store, no shared endpoint. Two schemas, two emit-points. That is the entire surface area of the coupling.
 

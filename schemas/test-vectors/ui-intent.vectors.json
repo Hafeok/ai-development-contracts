@@ -1,0 +1,160 @@
+{
+  "$comment": "Test vectors for UIIntent (JSON; SHACL pending \u2014 same vectors will govern). Structural invariant: page-graph edges/roots resolve to nodes.",
+  "vectors": [
+    {
+      "name": "minimal-valid",
+      "expect": "valid",
+      "exercises": "complete buildable intent",
+      "intent": {
+        "intent-ref": "urn:uiintent:checkout",
+        "intent-hash": "sha256:aa11",
+        "page-graph": {
+          "nodes": [
+            {
+              "id": "p:cart"
+            },
+            {
+              "id": "p:pay"
+            }
+          ],
+          "edges": [
+            {
+              "from": "p:cart",
+              "to": "p:pay"
+            }
+          ],
+          "roots": [
+            "p:cart"
+          ]
+        },
+        "ui-steps": [
+          {
+            "step-id": "s1",
+            "projection": {
+              "entity": "Order",
+              "fields": [
+                "lines",
+                "total"
+              ]
+            },
+            "commands": [
+              "checkout",
+              "remove-line"
+            ],
+            "projection-states": [
+              "loading",
+              "present",
+              "empty",
+              "failed"
+            ],
+            "content-refs": {
+              "title": "content:cart-title"
+            },
+            "wcag-criteria": [
+              {
+                "criterion": "1.3.1",
+                "mode": "machine"
+              },
+              {
+                "criterion": "2.4.7",
+                "mode": "assisted"
+              }
+            ]
+          }
+        ],
+        "aios-in-context": [
+          {
+            "aio": "collection-browser",
+            "contexts": [
+              {
+                "platform": "web",
+                "form-factor": "desktop",
+                "interaction-class": "GUI"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "dangling-edge",
+      "expect": "invalid",
+      "exercises": "structural: edge endpoint must resolve to a node",
+      "mutate": {
+        "set": {
+          "page-graph.edges.0.to": "p:nowhere"
+        }
+      }
+    },
+    {
+      "name": "dangling-root",
+      "expect": "invalid",
+      "exercises": "structural: roots must resolve to nodes",
+      "mutate": {
+        "set": {
+          "page-graph.roots": [
+            "p:nowhere"
+          ]
+        }
+      }
+    },
+    {
+      "name": "bad-projection-state",
+      "expect": "invalid",
+      "exercises": "projection-states enum is contract vocabulary",
+      "mutate": {
+        "set": {
+          "ui-steps.0.projection-states": [
+            "present",
+            "sparkly"
+          ]
+        }
+      }
+    },
+    {
+      "name": "criterion-without-mode",
+      "expect": "invalid",
+      "exercises": "each WCAG obligation is tagged machine|assisted|manual",
+      "mutate": {
+        "set": {
+          "ui-steps.0.wcag-criteria.0": {
+            "criterion": "1.3.1"
+          }
+        }
+      }
+    },
+    {
+      "name": "aio-without-context",
+      "expect": "invalid",
+      "exercises": "an AIO must target at least one context",
+      "mutate": {
+        "set": {
+          "aios-in-context.0.contexts": []
+        }
+      }
+    },
+    {
+      "name": "missing-intent-hash",
+      "expect": "invalid",
+      "exercises": "identity required",
+      "mutate": {
+        "remove": [
+          "intent-hash"
+        ]
+      }
+    },
+    {
+      "name": "producer-extension-open",
+      "expect": "valid",
+      "exercises": "the one opaque slot is unconstrained",
+      "mutate": {
+        "set": {
+          "producer-extension": {
+            "kind": "product-framework/v1",
+            "anything": true
+          }
+        }
+      }
+    }
+  ]
+}

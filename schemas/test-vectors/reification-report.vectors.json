@@ -1,0 +1,139 @@
+{
+  "$comment": "Test vectors for ReificationReport (JSON; SHACL pending).",
+  "vectors": [
+    {
+      "name": "built-valid",
+      "expect": "valid",
+      "exercises": "full positive coverage",
+      "report": {
+        "report-id": "rr-1",
+        "emitted-at": "2026-07-05T10:00:00Z",
+        "intent-ref": "urn:uiintent:checkout",
+        "intent-hash": "sha256:aa11",
+        "reified": [
+          {
+            "aio": "collection-browser",
+            "context": {
+              "platform": "web"
+            },
+            "cio": "DataTable"
+          }
+        ],
+        "unreifiable": [],
+        "criteria-verdicts": [
+          {
+            "criterion": "1.3.1",
+            "verdict": "discharged",
+            "basis": "semantic table markup"
+          }
+        ],
+        "contexts-covered": [
+          {
+            "context": {
+              "platform": "web"
+            },
+            "status": "covered"
+          }
+        ],
+        "verdict": "built"
+      }
+    },
+    {
+      "name": "partial-with-recorded-gap",
+      "expect": "valid",
+      "exercises": "unreifiable is a recorded finding with a reason",
+      "mutate": {
+        "set": {
+          "verdict": "partial",
+          "unreifiable": [
+            {
+              "aio": "image-gallery",
+              "context": {
+                "interaction-class": "TUI"
+              },
+              "reason": "no honest raster realisation in a character grid"
+            }
+          ],
+          "contexts-covered": [
+            {
+              "context": {
+                "platform": "web"
+              },
+              "status": "covered"
+            },
+            {
+              "context": {
+                "interaction-class": "TUI"
+              },
+              "status": "uncovered"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unreifiable-without-reason",
+      "expect": "invalid",
+      "exercises": "a gap without a reason is a silent omission",
+      "mutate": {
+        "set": {
+          "verdict": "partial",
+          "unreifiable": [
+            {
+              "aio": "image-gallery",
+              "context": {
+                "interaction-class": "TUI"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "built-with-unreifiable",
+      "expect": "invalid",
+      "exercises": "built means NOTHING unreifiable (schema-enforced)",
+      "mutate": {
+        "set": {
+          "unreifiable": [
+            {
+              "aio": "x",
+              "context": {},
+              "reason": "r"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "built-with-undischarged-criterion",
+      "expect": "invalid",
+      "exercises": "built means every criterion discharged",
+      "mutate": {
+        "set": {
+          "criteria-verdicts.0.verdict": "not-discharged"
+        }
+      }
+    },
+    {
+      "name": "rejected-with-reified",
+      "expect": "invalid",
+      "exercises": "rejected means no reifiable path \u2014 nothing reified",
+      "mutate": {
+        "set": {
+          "verdict": "rejected"
+        }
+      }
+    },
+    {
+      "name": "missing-intent-hash",
+      "expect": "invalid",
+      "exercises": "attribution to the immutable intent",
+      "mutate": {
+        "remove": [
+          "intent-hash"
+        ]
+      }
+    }
+  ]
+}

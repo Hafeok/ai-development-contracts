@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Hafeok/ai-development-contracts/schemas/reification-report.schema.json",
+  "title": "ReificationReport",
+  "description": "Normative JSON encoding of the ReificationReport seam contract (interface \u2192 stream). built \u21d2 nothing unreifiable, nothing not-discharged, nothing uncovered; rejected \u21d2 nothing reified. unreifiable entries always carry a reason.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report-id",
+    "emitted-at",
+    "intent-ref",
+    "intent-hash",
+    "reified",
+    "unreifiable",
+    "criteria-verdicts",
+    "contexts-covered",
+    "verdict"
+  ],
+  "properties": {
+    "report-id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "emitted-at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "intent-ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "intent-hash": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+:[A-Za-z0-9+/=_-]+$"
+    },
+    "reified": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "aio",
+          "context",
+          "cio"
+        ],
+        "properties": {
+          "aio": {
+            "type": "string",
+            "minLength": 1
+          },
+          "context": {
+            "type": "object"
+          },
+          "cio": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "unreifiable": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "aio",
+          "context",
+          "reason"
+        ],
+        "properties": {
+          "aio": {
+            "type": "string",
+            "minLength": 1
+          },
+          "context": {
+            "type": "object"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "criteria-verdicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "criterion",
+          "verdict"
+        ],
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "discharged",
+              "not-discharged"
+            ]
+          },
+          "basis": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "contexts-covered": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "context",
+          "status"
+        ],
+        "properties": {
+          "context": {
+            "type": "object"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "covered",
+              "uncovered"
+            ]
+          }
+        }
+      }
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "built",
+        "partial",
+        "rejected"
+      ]
+    },
+    "builder-extension": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "built"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "unreifiable": {
+            "maxItems": 0
+          },
+          "criteria-verdicts": {
+            "items": {
+              "properties": {
+                "verdict": {
+                  "const": "discharged"
+                }
+              }
+            }
+          },
+          "contexts-covered": {
+            "items": {
+              "properties": {
+                "status": {
+                  "const": "covered"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "rejected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reified": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ]
+}

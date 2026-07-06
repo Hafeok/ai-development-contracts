@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Hafeok/ai-development-contracts/schemas/ui-intent.schema.json",
+  "title": "UIIntent",
+  "description": "Normative JSON encoding of the UIIntent seam contract (specification \u2192 interface). Envelope + resolution pinned; AIO/context/WCAG vocabularies are carried, not enumerated. Structural invariant (harness, all encodings): every page-graph edge endpoint and root resolves to a node id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "intent-ref",
+    "intent-hash",
+    "page-graph",
+    "ui-steps",
+    "aios-in-context"
+  ],
+  "properties": {
+    "intent-ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "intent-hash": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+:[A-Za-z0-9+/=_-]+$"
+    },
+    "page-graph": {
+      "type": "object",
+      "required": [
+        "nodes",
+        "edges"
+      ],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "minLength": 1
+              },
+              "to": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "roots": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "ui-steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "projection",
+          "commands",
+          "projection-states",
+          "wcag-criteria"
+        ],
+        "properties": {
+          "step-id": {
+            "type": "string"
+          },
+          "projection": {},
+          "commands": {
+            "type": "array"
+          },
+          "projection-states": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "loading",
+                "present",
+                "empty",
+                "failed"
+              ]
+            }
+          },
+          "content-refs": {
+            "type": "object"
+          },
+          "wcag-criteria": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "criterion",
+                "mode"
+              ],
+              "properties": {
+                "criterion": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "machine",
+                    "assisted",
+                    "manual"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "aios-in-context": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "aio",
+          "contexts"
+        ],
+        "properties": {
+          "aio": {
+            "type": "string",
+            "minLength": 1
+          },
+          "contexts": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "producer-extension": {
+      "type": "object"
+    }
+  }
+}

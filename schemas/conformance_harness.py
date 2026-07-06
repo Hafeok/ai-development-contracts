@@ -315,8 +315,59 @@ def run_manifest_suite():
     return 0
 
 
+
+
+# ---------- Reification seam (JSON; SHACL pending, same vectors will govern) ----------
+
+UI_SCHEMA = json.loads((HERE / "ui-intent.schema.json").read_text())
+UI_VECTORS = json.loads((HERE / "test-vectors" / "ui-intent.vectors.json").read_text())
+RR_SCHEMA = json.loads((HERE / "reification-report.schema.json").read_text())
+RR_VECTORS = json.loads((HERE / "test-vectors" / "reification-report.vectors.json").read_text())
+
+
+def ui_structural_ok(intent):
+    pg = intent.get("page-graph", {})
+    ids = {n.get("id") for n in pg.get("nodes", [])}
+    for e in pg.get("edges", []):
+        if e.get("from") not in ids or e.get("to") not in ids:
+            return False
+    for r in pg.get("roots", []) or []:
+        if r not in ids:
+            return False
+    return True
+
+
+def run_reification_suite():
+    rc = 0
+    for label, schema, vectors, key, structural in (
+        ("UIIntent", UI_SCHEMA, UI_VECTORS, "intent", ui_structural_ok),
+        ("ReificationReport", RR_SCHEMA, RR_VECTORS, "report", None),
+    ):
+        base = next(v[key] for v in vectors["vectors"] if key in v)
+        validator = Draft202012Validator(schema)
+        print(f"\n{label} (JSON):\n")
+        failures = []
+        for vec in vectors["vectors"]:
+            item = vec[key] if key in vec else apply_mutation(base, vec["mutate"])
+            ok = not sorted(validator.iter_errors(item), key=str)
+            if ok and structural:
+                ok = structural(item)
+            got = "valid" if ok else "invalid"
+            good = got == vec["expect"]
+            print(f"  {'ok ' if good else 'XX '}{vec['name']:<38} expect={vec['expect']:<7} json={got:<7} ({vec['exercises']})")
+            if not good:
+                failures.append(vec["name"])
+        if failures:
+            print(f"\n{label} schema disagrees on: {failures}")
+            rc = 1
+        else:
+            print(f"\n{label} JSON encoding agrees with all {len(vectors['vectors'])} vectors.")
+    return rc
+
+
 if __name__ == "__main__":
     rc = main()
     rc = run_verdict_suite() or rc
     rc = run_manifest_suite() or rc
+    rc = run_reification_suite() or rc
     sys.exit(rc)
